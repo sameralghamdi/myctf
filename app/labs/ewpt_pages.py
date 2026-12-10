@@ -79,6 +79,14 @@ def basic_auth_page(number, status, attempted=False):
     host = 'target.lab.local:8080' if number == 108 else 'target.lab.local'
     realm = 'Tomcat Manager' if number == 108 else 'example.com'
     next_path = '/manager/html' if number == 108 else '/flag'
+    if number == 113:
+        # Digest answers a server challenge with a computed hash, so a plain form can't do it.
+        body = (f'<main class="auth"><section class="card"><span class="muted small">{host}</span>'
+                f'<h1 style="margin-top:15px">Authentication required</h1><p class="muted">{esc(realm)}</p>'
+                '<p>This resource uses <b>Digest</b> authentication. A web form cannot complete it; '
+                'the client has to answer the server\'s challenge itself.</p></section>'
+                f'<p class="muted small" style="text-align:center">HTTP {status} · Unauthorized</p></main>')
+        return document('Authentication required — ' + host, body)
     body = f'<main class="auth"><section class="card"><span class="muted small">{host}</span><h1 style="margin-top:15px">Sign in</h1><p class="muted">{esc(realm)}</p>{note("Incorrect username or password.", True) if attempted else ""}<form method="post" action="/_auth?{urlencode({"next": next_path})}">{field("Username", "username")}{field("Password", "password", type="password")}<button type="submit">Sign in</button></form><p class="muted small">The server requires {"Basic" if number == 108 else "Digest"} authentication.</p></section><p class="muted small" style="text-align:center">HTTP {status} · Unauthorized</p></main>'
     return document('Sign in — ' + host, body)
 

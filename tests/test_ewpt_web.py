@@ -201,3 +201,18 @@ def test_lab_pages_format_money_and_explain_failed_sign_in(client, user):
     assert denied['status'] == 401 and 'Sign in required' in denied['body']
     iid = start_lab(client, token, 'ewpt-nginx-alias-traversal')
     assert 'nginx' in web(client, token, iid, '/static/')['body'].split('<address>')[-1]
+
+
+def test_digest_lab_cannot_be_passed_with_a_web_form(client, user):
+    token = user['token']
+    iid = start_lab(client, token, 'ewpt-digest-auth-realm')
+    page = web(client, token, iid, '/flag')
+    assert page['status'] == 401 and '<form' not in page['body'] and 'Digest' in page['body']
+    # The old form endpoint no longer exists for this lab, and admin:admin gets nothing.
+    r = client.post(f'/labs/{iid}/web/request', headers=auth_headers(token),
+                    json={'path': '/_auth?next=/flag', 'method': 'POST',
+                          'data': 'username=admin&password=admin', 'headers': {}})
+    assert r.status_code == 400
+    assert not FLAG.search(web(client, token, iid, '/flag')['body'])
+    # The terminal's curl --digest still solves it.
+    assert FLAG.search(sh(client, token, iid, 'curl --digest -u admin:admin target.lab.local/flag'))
