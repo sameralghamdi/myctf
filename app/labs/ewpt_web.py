@@ -81,7 +81,7 @@ class EwptLab(ShellLab):
             if '://' in path: raise ValueError('Enter a path on this lab target.')
             method = method.upper()
             if urlsplit(path).path == '/_auth':
-                if self.number not in (108, 113) or method != 'POST':
+                if self.number != 108 or method != 'POST':
                     raise ValueError('Authentication is unavailable for this request.')
                 fields = parse_qs(data, keep_blank_values=True)
                 st['web_credentials'] = fields.get('username', [''])[-1] + ':' + fields.get('password', [''])[-1]
@@ -100,7 +100,9 @@ class EwptLab(ShellLab):
             target_request = Request(url=origin + path, method=method, data=data,
                                      headers=headers, creds=creds,
                                      cookie=headers.get('cookie', st['web_cookie']),
-                                     digest=self.number == 113, path_as_is=True)
+                                     # Digest needs a client that can compute the digest response (the
+                                     # terminal's curl --digest). A typed form login must not satisfy it.
+                                     digest=False, path_as_is=True)
             status, response_headers, body = st['target'](target_request)
             if 'Set-Cookie' in response_headers:
                 st['web_cookie'] = response_headers['Set-Cookie']
